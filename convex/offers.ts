@@ -1,12 +1,13 @@
 import { v } from "convex/values";
 import { query, mutation, internalMutation } from "./_generated/server";
-import { requireRole } from "./authHelpers";
+import { requireRole, getActiveUser } from "./authHelpers";
 
 export const list = query({
   args: {},
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return [];
+    if (!(await getActiveUser(ctx))) return [];
     const offers = await ctx.db.query("offers").order("desc").take(100);
     const results = [];
     for (const offer of offers) {
@@ -25,6 +26,7 @@ export const getById = query({
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return null;
+    if (!(await getActiveUser(ctx))) return null;
     const offer = await ctx.db.get(args.id);
     if (!offer) return null;
     const app = await ctx.db.get(offer.applicationId);
@@ -39,6 +41,7 @@ export const getByApplication = query({
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return null;
+    if (!(await getActiveUser(ctx))) return null;
     const offers = await ctx.db.query("offers").withIndex("by_applicationId", (q) => q.eq("applicationId", args.applicationId)).take(100);
     return offers[0] ?? null;
   },

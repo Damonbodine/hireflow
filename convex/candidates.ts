@@ -1,12 +1,13 @@
 import { v } from "convex/values";
 import { query, mutation } from "./_generated/server";
-import { requireRole } from "./authHelpers";
+import { requireRole, getActiveUser } from "./authHelpers";
 
 export const list = query({
   args: { search: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return [];
+    if (!(await getActiveUser(ctx))) return [];
     const all = await ctx.db.query("candidates").order("desc").take(100);
     if (!args.search) return all;
     const s = args.search.toLowerCase();
@@ -24,6 +25,7 @@ export const getById = query({
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return null;
+    if (!(await getActiveUser(ctx))) return null;
     return await ctx.db.get(args.id);
   },
 });

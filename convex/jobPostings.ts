@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { query, mutation } from "./_generated/server";
-import { requireRole, requireUser } from "./authHelpers";
+import { requireRole, requireUser, getActiveUser } from "./authHelpers";
 
 export const list = query({
   args: {
@@ -10,6 +10,7 @@ export const list = query({
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return [];
+    if (!(await getActiveUser(ctx))) return [];
     const postings = args.status
       ? await ctx.db.query("jobPostings").withIndex("by_status", (idx) => idx.eq("status", args.status!)).order("desc").take(100)
       : await ctx.db.query("jobPostings").order("desc").take(100);
@@ -29,6 +30,7 @@ export const getById = query({
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return null;
+    if (!(await getActiveUser(ctx))) return null;
     const posting = await ctx.db.get(args.id);
     if (!posting) return null;
     const dept = await ctx.db.get(posting.departmentId);

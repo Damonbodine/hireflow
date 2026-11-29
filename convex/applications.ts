@@ -1,12 +1,13 @@
 import { v } from "convex/values";
 import { query, mutation } from "./_generated/server";
-import { requireRole, requireUser } from "./authHelpers";
+import { requireRole, requireUser, getActiveUser } from "./authHelpers";
 
 export const listByJobPosting = query({
   args: { jobPostingId: v.id("jobPostings") },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return [];
+    if (!(await getActiveUser(ctx))) return [];
     const apps = await ctx.db.query("applications").withIndex("by_jobPostingId", (q) => q.eq("jobPostingId", args.jobPostingId)).order("desc").take(100);
     const results = [];
     for (const app of apps) {
@@ -22,6 +23,7 @@ export const listByCandidate = query({
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return [];
+    if (!(await getActiveUser(ctx))) return [];
     const apps = await ctx.db.query("applications").withIndex("by_candidateId", (q) => q.eq("candidateId", args.candidateId)).order("desc").take(100);
     const results = [];
     for (const app of apps) {
@@ -37,6 +39,7 @@ export const getById = query({
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return null;
+    if (!(await getActiveUser(ctx))) return null;
     const app = await ctx.db.get(args.id);
     if (!app) return null;
     const candidate = await ctx.db.get(app.candidateId);
