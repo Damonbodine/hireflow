@@ -1,12 +1,13 @@
 import { v } from "convex/values";
 import { query, mutation } from "./_generated/server";
-import { requireRole } from "./authHelpers";
+import { requireRole, getActiveUser } from "./authHelpers";
 
 export const list = query({
   args: {},
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return [];
+    if (!(await getActiveUser(ctx))) return [];
     const interviews = await ctx.db.query("interviews").withIndex("by_scheduledDate").order("desc").take(50);
     const results = [];
     for (const interview of interviews) {
@@ -30,6 +31,7 @@ export const listByApplication = query({
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return [];
+    if (!(await getActiveUser(ctx))) return [];
     const interviews = await ctx.db.query("interviews").withIndex("by_applicationId", (q) => q.eq("applicationId", args.applicationId)).order("desc").take(100);
     const results = [];
     for (const interview of interviews) {
@@ -49,6 +51,7 @@ export const getById = query({
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return null;
+    if (!(await getActiveUser(ctx))) return null;
     return await ctx.db.get(args.id);
   },
 });

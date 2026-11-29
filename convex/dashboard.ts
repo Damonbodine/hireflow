@@ -1,10 +1,12 @@
 import { query } from "./_generated/server";
+import { getActiveUser } from "./authHelpers";
 
 export const getStats = query({
   args: {},
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return { openPositions: 0, activeCandidates: 0, avgTimeToFill: 0, pendingEvaluations: 0 };
+    if (!(await getActiveUser(ctx))) return { openPositions: 0, activeCandidates: 0, avgTimeToFill: 0, pendingEvaluations: 0 };
     const jobs = await ctx.db.query("jobPostings").withIndex("by_status", (q) => q.eq("status", "Open")).take(100);
     const apps = await ctx.db.query("applications").take(100);
     const activeApps = apps.filter((a) => !["Rejected", "Withdrawn", "Hired"].includes(a.stage));
@@ -27,6 +29,7 @@ export const getRecentApplications = query({
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return [];
+    if (!(await getActiveUser(ctx))) return [];
     const cutoff = Date.now() - 48 * 60 * 60 * 1000;
     const apps = await ctx.db.query("applications").order("desc").take(100);
     const recent = apps.filter((a) => a.appliedDate >= cutoff);
@@ -45,6 +48,7 @@ export const getUpcomingInterviews = query({
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return [];
+    if (!(await getActiveUser(ctx))) return [];
     const now = Date.now();
     const weekFromNow = now + 7 * 24 * 60 * 60 * 1000;
     const interviews = await ctx.db.query("interviews").withIndex("by_scheduledDate").order("asc").take(100);
@@ -66,6 +70,7 @@ export const getPipelineStats = query({
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return { New: 0, Screening: 0, PhoneScreen: 0, Interview: 0, SecondInterview: 0, Reference: 0, Offer: 0 };
+    if (!(await getActiveUser(ctx))) return { New: 0, Screening: 0, PhoneScreen: 0, Interview: 0, SecondInterview: 0, Reference: 0, Offer: 0 };
     const apps = await ctx.db.query("applications").take(100);
     const stages = ["New", "Screening", "PhoneScreen", "Interview", "SecondInterview", "Reference", "Offer"];
     const stats: Record<string, number> = {};

@@ -14,6 +14,22 @@ export async function requireUser(ctx: MutationCtx | QueryCtx) {
     .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.tokenIdentifier))
     .unique();
   if (!user) throw new Error("User not found");
+  if (!user.isActive) throw new Error("Account not active");
+  return user;
+}
+
+/**
+ * The signed-in user's record, only if a Hiring Admin has activated it.
+ * Returns null instead of throwing, for queries that fall back to empty results.
+ */
+export async function getActiveUser(ctx: MutationCtx | QueryCtx) {
+  const identity = await ctx.auth.getUserIdentity();
+  if (!identity) return null;
+  const user = await ctx.db
+    .query("users")
+    .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.tokenIdentifier))
+    .unique();
+  if (!user || !user.isActive) return null;
   return user;
 }
 
